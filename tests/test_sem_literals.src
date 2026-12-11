@@ -1,0 +1,15 @@
+int8  x = -128;
+int8  y = -129;
+uint8 a = 255;
+uint8 b = 0x100;
+uint8 c = 0x0F;
+int8  d = -0x80;
+x = x + 1;
+x = x & 0x0F;
+a = a + (5);
+x = x + (1 + 2);
+if x < 1 goto L;
+if x < 200 goto L;
+if 3 < 5 goto L;
+a = -(5);
+L:
