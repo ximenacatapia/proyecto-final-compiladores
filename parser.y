@@ -16,6 +16,7 @@
 int yylex(void);
 void yyerror(const char *s);
 extern int yylineno;
+extern int lexical_errors;
 
 int syntax_errors = 0;
 %}
@@ -116,7 +117,7 @@ void yyerror(const char *s) {
 
 int main(void) {
     int result = yyparse();
-    if (result == 0 && syntax_errors == 0) {
+    if (result == 0 && syntax_errors == 0 && lexical_errors == 0) {
         printf("Parsing finished with no errors.\n");
         return 0;
     }
