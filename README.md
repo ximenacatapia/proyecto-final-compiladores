@@ -1,13 +1,14 @@
 # 8-bit Language Compiler
 
-A compiler for a custom 8-bit language targeting the Motorola 68HC11
-microcontroller. The pipeline is:
+A compiler front end for an 8-bit programmer's calculator language. Its memory
+model follows the Motorola 68HC11 microcontroller. The project scope ends at
+three-address code (TAC):
 
 ```
-Source code -> Flex (lexical) -> Bison (syntactic) -> Semantic analysis -> TAC -> 68HC11 assembly
+Source code -> Flex (lexical) -> Bison (syntactic) -> Semantic analysis -> TAC
 ```
 
-Lexical and syntactic analysis are implemented. Semantic analysis and code
+Lexical and syntactic analysis are implemented. Semantic analysis and TAC
 generation are in progress.
 
 ## Requirements
@@ -20,9 +21,13 @@ generation are in progress.
 
 - `lexer_bison.l` — lexical analyzer (returns tokens to the parser)
 - `parser.y` — syntactic analyzer (grammar and error reporting)
-- `test-valid.src` — a valid program
-- `test-syntax.src` — a program with a syntax error
-- `test-grammar.src` — a program with a grammar (structural) error
+- `tests/` — test programs:
+  - `test_valid.src` — a valid program
+  - `test_syntax.src` — a syntax error
+  - `test_grammar.src` — a grammar (structural) error
+  - `test_characters.src` — illegal characters
+  - `test_hex.src` — malformed hexadecimal literals
+  - `test_lexical_only.src` — lexical errors in an otherwise valid program
 
 ## Build
 
@@ -41,22 +46,34 @@ This produces an executable named `compiler`.
 The compiler reads the source program from standard input:
 
 ```
-./compiler < test-valid.src
+./compiler < tests/test_valid.src
 ```
 
 To show the program and its output together:
 
 ```
-cat test-valid.src && echo "---" && ./compiler < test-valid.src
+cat tests/test_valid.src && echo "---" && ./compiler < tests/test_valid.src
 ```
 
 ## Expected results
 
-| Program            | Expected output                                                                |
-| ------------------ | ------------------------------------------------------------------------------ |
-| `test-valid.src`   | `Parsing finished with no errors.`                                             |
-| `test-syntax.src`  | `Syntax error (line 2): syntax error, unexpected SEMICOLON`                    |
-| `test-grammar.src` | `Syntax error (line 3): syntax error, unexpected UINT8, expecting end of file` |
+The compiler exits with status 0 when there are no errors and 1 otherwise.
+Every failing run ends with `Parsing finished with errors. Compilation stops here.`
+(omitted from the table).
+
+| Program                 | Expected output                                                                                                                       | Exit |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `test_valid.src`        | `Parsing finished with no errors.`                                                                                                    | 0    |
+| `test_syntax.src`       | `Syntax error (line 2): syntax error, unexpected SEMICOLON`                                                                           | 1    |
+| `test_grammar.src`      | `Syntax error (line 3): syntax error, unexpected UINT8, expecting end of file`                                                        | 1    |
+| `test_characters.src`   | `Lexical error (line 2): illegal character '@'`<br>`Syntax error (line 2): syntax error, unexpected NUM, expecting ASSIGN or SEMICOLON` | 1    |
+| `test_hex.src`          | `Lexical error (line 1): malformed hexadecimal '0x1G'`<br>`Syntax error (line 1): syntax error, unexpected SEMICOLON`                  | 1    |
+| `test_lexical_only.src` | `Lexical error (line 3): illegal character '$'`<br>`Lexical error (line 4): illegal character '#'`                                    | 1    |
+
+Parsing stops at the first syntax error, so later errors in the same file (such
+as line 3 of `test_characters.src` or line 2 of `test_hex.src`) are not
+reported. Lexical errors print to standard output and syntax errors to standard
+error; when both are redirected to the same file their order may change.
 
 ### Note on the two error types
 
@@ -73,5 +90,8 @@ Both errors are detected by Bison, but we distinguish them by their nature:
 - Global 8-bit variables only: `int8` (signed, -128..127) and `uint8` (unsigned, 0..255)
 - Assignment `=`; arithmetic `+` `-`; bitwise `&` `|` `^`
 - Control flow with labels (`name:`), `goto name;`, and `if expr rel expr goto name;`
-- Relational operators: `==` `!=` `<` `<=` `>` `>=`
+- Relational operators: `==` `!=` `<` `<=` `>` `>=`; both operands of a
+  comparison must have the same type
+- Operator precedence follows C, from lowest to highest: `|`, `^`, `&`,
+  `+ -`, unary `-`
 - Line comments with `//`; hexadecimal literals with `0x`

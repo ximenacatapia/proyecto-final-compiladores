@@ -4,6 +4,6 @@ int8  delta   = -5;
 uint8 mask;
 mask    = counter & 0x0F;
 counter = counter + 1;
-if counter < delta goto end;
+if counter < mask goto end;
 counter = counter + mask;
 end:

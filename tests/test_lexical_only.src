@@ -1,0 +1,4 @@
+// Error lexico sin error sintactico: los caracteres ilegales se
+// descartan y lo que queda es un programa sintacticamente valido.
+uint8 a = 5 $;
+a = a + 1 #;
