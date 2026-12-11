@@ -3,21 +3,29 @@
 */
 
 #include "semantic.h"
+#include "tac.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+static char *decimal(long long value) {
+    char buffer[32];
+    snprintf(buffer, sizeof buffer, "%lld", value);
+    return strdup(buffer);
+}
 
 /* ======================= Building expressions ======================= */
 
 Expr expr_literal(char *text, int is_hex, int line) {
-    Expr e = { EXPR_LITERAL, TYPE_ERROR, 0, text, line };
+    Expr e = { EXPR_LITERAL, TYPE_ERROR, 0, text, line, NULL };
     /* strtoll saturates on overflow, so a huge literal is still out of range */
     e.value = strtoll(text, NULL, is_hex ? 16 : 10);
     return e;
 }
 
 Expr expr_variable(const char *name, int line) {
-    Expr e = { EXPR_GENERAL, var_use(name, line), 0, NULL, line };
+    Expr e = { EXPR_GENERAL, var_use(name, line), 0, NULL, line, strdup(name) };
     return e;
 }
 
@@ -35,7 +43,7 @@ Expr expr_negate(Expr e, int line) {
     }
 
     /* Otherwise it is unary minus on an expression: only valid on int8 */
-    Expr result = { EXPR_GENERAL, TYPE_INT8, 0, NULL, line };
+    Expr result = { EXPR_GENERAL, TYPE_INT8, 0, NULL, line, NULL };
     Type t = expr_resolve(&e, TYPE_ERROR);
     if (t == TYPE_ERROR) {
         result.type = TYPE_ERROR;
@@ -43,17 +51,21 @@ Expr expr_negate(Expr e, int line) {
         semantic_error(line, "unary '-' requires an int8 operand (got %s)", type_name(t));
         result.type = TYPE_ERROR;
     }
+
+    /* -e is computed as 0 - e */
+    result.place = tac_new_temp(TYPE_INT8);
+    tac_op(result.place, "0", '-', e.place);
+    free(e.place);
     return result;
 }
 
 Expr expr_binary(char op, Expr left, Expr right, int line) {
-    Expr result = { EXPR_GENERAL, TYPE_ERROR, 0, NULL, line };
+    Expr result = { EXPR_GENERAL, TYPE_ERROR, 0, NULL, line, NULL };
     expr_resolve_pair(&left, &right);
 
-    if (left.type == TYPE_ERROR || right.type == TYPE_ERROR)
-        return result;                      /* already reported: no cascade */
-
-    if (op == '+' || op == '-') {
+    if (left.type == TYPE_ERROR || right.type == TYPE_ERROR) {
+        /* already reported: no cascade */
+    } else if (op == '+' || op == '-') {
         /* Arithmetic: both operands must have the same type */
         if (left.type != right.type)
             semantic_error(line, "operator '%c' requires operands of the same type (%s, %s)",
@@ -65,6 +77,12 @@ Expr expr_binary(char op, Expr left, Expr right, int line) {
         result.type = (left.type == TYPE_UINT8 || right.type == TYPE_UINT8)
                       ? TYPE_UINT8 : TYPE_INT8;
     }
+
+    /* Code is generated even after an error, but it is never printed */
+    result.place = tac_new_temp(result.type);
+    tac_op(result.place, left.place, op, right.place);
+    free(left.place);
+    free(right.place);
     return result;
 }
 
@@ -95,6 +113,10 @@ Type expr_resolve(Expr *e, Type context) {
         }
     }
 
+    /* A literal's place is its value in decimal */
+    if (e->kind != EXPR_GENERAL)
+        e->place = decimal(e->value);
+
     /* From now on it behaves like any other typed expression */
     free(e->text);
     e->text = NULL;
@@ -124,9 +146,12 @@ void check_assignment(Expr *e, Type dest, const char *name, int line) {
 
     Type t = expr_resolve(e, dest);
 
-    if (reinterpreted)
+    if (reinterpreted) {
         semantic_warning(line, "literal '%s' reinterpreted as %lld in int8",
                          text, value - 256);
+        free(e->place);
+        e->place = decimal(value - 256);    /* the TAC shows the real value */
+    }
     else if (dest == TYPE_UINT8 && t == TYPE_INT8)
         semantic_error(line, "cannot assign int8 to uint8 variable '%s'", name);
     free(text);

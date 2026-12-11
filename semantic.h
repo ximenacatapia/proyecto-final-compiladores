@@ -12,6 +12,10 @@
      - a literal below -128 or above 255 is an out-of-range error.
    Only a bare literal is flexible (parentheses are transparent); any
    operation between literals yields uint8.
+
+   While checking types, each operation also emits its three-address code
+   (tac.h); `place` is where an expression's value is: a variable, a
+   temporary or a constant.
 */
 
 #ifndef SEMANTIC_H
@@ -31,6 +35,8 @@ typedef struct {
     long long value;    /* literals: their value (already negated for EXPR_NEG_LITERAL) */
     char *text;         /* literals: as written, e.g. "0x100" or "-129" (owned) */
     int line;           /* literals: line where they appear */
+    char *place;        /* variable, temporary or constant holding the value
+                           (owned; a literal gets it when resolved) */
 } Expr;
 
 /* ---- Building expressions (one per grammar rule) ---- */
@@ -42,7 +48,8 @@ Expr expr_binary(char op, Expr left, Expr right, int line);
 /* ---- Consuming expressions ---- */
 /* Gives an expression its final type in a context: checks a literal's range
    and resolves a flexible literal to `context` (uint8 if `context` is
-   TYPE_ERROR, i.e. no typed context). Frees the literal's text. */
+   TYPE_ERROR, i.e. no typed context). Frees the literal's text and gives
+   it its place: its value in decimal. */
 Type expr_resolve(Expr *e, Type context);
 
 /* Resolves two expressions that work together (binary operator or
