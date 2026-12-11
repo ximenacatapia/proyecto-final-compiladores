@@ -1,0 +1,8 @@
+uint8 a; uint8 b;
+int8  x; int8  y;
+a = (x & b) + a;
+x = (a + b) ^ y;
+a = (x + y) & (x - y);
+y = (x | y) + a;
+b = (x | a) - (y & b);
+a = x + -5;
