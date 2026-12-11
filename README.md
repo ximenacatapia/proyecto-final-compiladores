@@ -20,7 +20,9 @@ generation are in progress.
 ## Files
 
 - `lexer_bison.l` — lexical analyzer (returns tokens to the parser)
-- `parser.y` — syntactic analyzer (grammar and error reporting)
+- `parser.y` — syntactic and semantic analyzer (grammar, error reporting and semantic checks)
+- `symtab.h`, `symtab.c` — symbol tables (variables and labels) and semantic diagnostics
+- `semantic.h`, `semantic.c` — type checking of expressions and literals
 - `tests/` — test programs:
   - `test_valid.src` — a valid program
   - `test_syntax.src` — a syntax error
@@ -36,7 +38,7 @@ Run these three commands in order:
 ```
 bison -d parser.y
 flex -o lex.yy.c lexer_bison.l
-gcc -o compiler parser.tab.c lex.yy.c
+gcc -o compiler parser.tab.c lex.yy.c symtab.c semantic.c
 ```
 
 This produces an executable named `compiler`.
