@@ -1,12 +1,12 @@
 /* 
    parser.y  -- Syntactic and semantic analyzer for the 8-bit language (Bison)
    Grammar, syntax/grammar error reporting and semantic checks
-   (symbol tables live in symtab.c).
+   (symbol tables live in symtab.c, expression typing in semantic.c).
 
-   Build (together with lexer_bison.l and symtab.c):
+   Build (together with lexer_bison.l, symtab.c and semantic.c):
      bison -d parser.y                -> parser.tab.c, parser.tab.h
      flex -o lex.yy.c lexer_bison.l   -> lex.yy.c
-     gcc -o compiler parser.tab.c lex.yy.c symtab.c
+     gcc -o compiler parser.tab.c lex.yy.c symtab.c semantic.c
 */
 
 %{
@@ -25,19 +25,22 @@ int syntax_errors = 0;
 %error-verbose
 %locations
 
-/* symtab.h defines Type, used in %union; it must also reach parser.tab.h */
+/* semantic.h (which includes symtab.h) defines Type and Expr, used in
+   %union; they must also reach parser.tab.h */
 %code requires {
-#include "symtab.h"
+#include "semantic.h"
 }
 
 /* ---- Semantic values carried by tokens and nonterminals ---- */
 %union {
     char *text;     /* ID, NUM, HEX: the lexeme exactly as written */
     Type type;      /* type: the declared type */
+    Expr expr;      /* expr: its type, or the literal it still is */
 }
 
-/* Token text discarded during error recovery is freed */
+/* Values discarded during error recovery are freed */
 %destructor { free($$); } <text>
+%destructor { free($$.text); } <expr>
 
 /* ---- Token declarations (names the lexer returns) ---- */
 %token INT8 UINT8
@@ -50,6 +53,7 @@ int syntax_errors = 0;
 %token SEMICOLON COLON LPAREN RPAREN
 
 %type <type> type
+%type <expr> expr
 
 /* ---- Precedence and associativity (Section 3.2) ---- */
 /* From lowest to highest line = lowest to highest precedence.   */
@@ -81,9 +85,9 @@ declaration
     : type ID SEMICOLON
         { var_declare($2, $1, @2.first_line); free($2); }
     | type ID ASSIGN expr SEMICOLON
-        { var_declare($2, $1, @2.first_line); free($2); }
+        { check_assignment(&$4, $1, $2, @2.first_line);
+          var_declare($2, $1, @2.first_line); free($2); }
     ;
-    /* SEMANTIC HOOK (step 4): check initializer type compatibility. */
 
 type
     : INT8      { $$ = TYPE_INT8; }
@@ -98,7 +102,8 @@ stmt_list
 
 statement
     : ID ASSIGN expr SEMICOLON          /* assignment */
-        { var_use($1, @1.first_line); free($1); }
+        { Type dest = var_use($1, @1.first_line);
+          check_assignment(&$3, dest, $1, @1.first_line); free($1); }
     | ID COLON                          /* label definition */
         { label_define($1, @1.first_line); free($1); }
     | GOTO ID SEMICOLON                 /* unconditional jump */
@@ -106,31 +111,29 @@ statement
     | IF condition GOTO ID SEMICOLON    /* conditional jump */
         { label_use($4, @4.first_line); free($4); }
     ;
-    /* SEMANTIC HOOK (step 4): assignment type rules (u<-s is an error).
-       Undefined/unused labels are checked at EOF by labels_check(). */
+    /* Undefined and unused labels are checked at EOF by labels_check(). */
 
 /* ---- Condition: relationals live ONLY here, in a dedicated rule (3.3.1) ---- */
 condition
     : expr RELOP expr
+        { check_comparison(&$1, &$3, @2.first_line); }
     ;
-    /* SEMANTIC HOOK: both operands must share the same type;
-       the type decides signed vs. unsigned branch. */
 
-/* ---- Expressions ---- */
+/* ---- Expressions: each one computes its type (rules in semantic.h) ---- */
 expr
-    : expr PLUS expr
-    | expr MINUS expr
-    | expr AND expr
-    | expr OR expr
-    | expr XOR expr
+    : expr PLUS expr    { $$ = expr_binary('+', $1, $3, @2.first_line); }
+    | expr MINUS expr   { $$ = expr_binary('-', $1, $3, @2.first_line); }
+    | expr AND expr     { $$ = expr_binary('&', $1, $3, @2.first_line); }
+    | expr OR expr      { $$ = expr_binary('|', $1, $3, @2.first_line); }
+    | expr XOR expr     { $$ = expr_binary('^', $1, $3, @2.first_line); }
     | MINUS expr %prec UMINUS       /* unary minus (negative sign) */
+                        { $$ = expr_negate($2, @1.first_line); }
     | LPAREN expr RPAREN
-    | ID        { var_use($1, @1.first_line); free($1); }
-    | NUM       { free($1); }
-    | HEX       { free($1); }
+                        { $$ = $2; }  /* transparent: (5) is still a literal */
+    | ID                { $$ = expr_variable($1, @1.first_line); free($1); }
+    | NUM               { $$ = expr_literal($1, 0, @1.first_line); }
+    | HEX               { $$ = expr_literal($1, 1, @1.first_line); }
     ;
-    /* SEMANTIC HOOK (step 3): + and - require equal types; bitwise is
-       unsigned if any operand is unsigned; propagate the resulting type up. */
 
 %%
 
