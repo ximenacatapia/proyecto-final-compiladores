@@ -50,7 +50,8 @@ typedef struct Variable {
     struct Variable *next;
 } Variable;
 
-static Variable *variables = NULL;
+static Variable *variables = NULL;               /* in declaration order */
+static Variable **variables_tail = &variables;   /* where the next one goes */
 
 /* Undeclared names already reported, so each one is reported only once.
    Kept apart from the variable table: a later declaration of the same
@@ -80,8 +81,9 @@ void var_declare(const char *name, Type type, int line) {
     v->name = strdup(name);
     v->type = type;
     v->decl_line = line;
-    v->next = variables;
-    variables = v;
+    v->next = NULL;
+    *variables_tail = v;
+    variables_tail = &v->next;
 }
 
 Type var_use(const char *name, int line) {
@@ -99,6 +101,11 @@ Type var_use(const char *name, int line) {
     n->next = reported_undeclared;
     reported_undeclared = n;
     return TYPE_ERROR;
+}
+
+void var_foreach(void (*fn)(const char *name, Type type, void *ctx), void *ctx) {
+    for (Variable *v = variables; v != NULL; v = v->next)
+        fn(v->name, v->type, ctx);
 }
 
 /* ======================= Labels ======================= */
@@ -190,6 +197,7 @@ void symtab_free(void) {
         free(variables);
         variables = next;
     }
+    variables_tail = &variables;
     while (reported_undeclared != NULL) {
         Name *next = reported_undeclared->next;
         free(reported_undeclared->name);

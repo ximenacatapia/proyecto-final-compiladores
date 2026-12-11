@@ -32,6 +32,9 @@ void var_declare(const char *name, Type type, int line);
    the first time it is used; its type is TYPE_ERROR to avoid cascades. */
 Type var_use(const char *name, int line);
 
+/* Calls fn(name, type, ctx) for every declared variable, in declaration order */
+void var_foreach(void (*fn)(const char *name, Type type, void *ctx), void *ctx);
+
 /* ---- Labels ---- */
 void label_define(const char *name, int line);  /* name:      */
 void label_use(const char *name, int line);     /* goto name; */
