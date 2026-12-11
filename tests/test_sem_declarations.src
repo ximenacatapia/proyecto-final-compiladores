@@ -1,0 +1,10 @@
+uint8 a = a + 1;
+uint8 b = 5;
+int8  b;
+int8  c = -1;
+uint8 d;
+b = c;
+a = d;
+a = total;
+total = a + 1;
+a = a + total;

@@ -1,0 +1,8 @@
+int8  x = 200;
+uint8 a = 0xFF;
+int8  y = (0xFF);
+int8  z = 127;
+x = a;
+x = 128;
+x = 200 & 3;
+z = z + 1;

@@ -8,8 +8,8 @@ three-address code (TAC):
 Source code -> Flex (lexical) -> Bison (syntactic) -> Semantic analysis -> TAC
 ```
 
-Lexical and syntactic analysis are implemented. Semantic analysis and TAC
-generation are in progress.
+All phases are implemented: lexical, syntactic and semantic analysis, and TAC
+generation.
 
 ## Requirements
 
@@ -20,7 +20,10 @@ generation are in progress.
 ## Files
 
 - `lexer_bison.l` — lexical analyzer (returns tokens to the parser)
-- `parser.y` — syntactic analyzer (grammar and error reporting)
+- `parser.y` — syntactic and semantic analyzer (grammar, error reporting, semantic checks and TAC generation)
+- `symtab.h`, `symtab.c` — symbol tables (variables and labels) and semantic diagnostics
+- `semantic.h`, `semantic.c` — type checking of expressions and literals
+- `tac.h`, `tac.c` — three-address code generation
 - `tests/` — test programs:
   - `test_valid.src` — a valid program
   - `test_syntax.src` — a syntax error
@@ -28,6 +31,7 @@ generation are in progress.
   - `test_characters.src` — illegal characters
   - `test_hex.src` — malformed hexadecimal literals
   - `test_lexical_only.src` — lexical errors in an otherwise valid program
+  - `test_sem_*.src` — semantic tests
 
 ## Build
 
@@ -36,17 +40,21 @@ Run these three commands in order:
 ```
 bison -d parser.y
 flex -o lex.yy.c lexer_bison.l
-gcc -o compiler parser.tab.c lex.yy.c
+gcc -o compiler parser.tab.c lex.yy.c symtab.c semantic.c tac.c
 ```
 
 This produces an executable named `compiler`.
 
 ## Run
 
-The compiler reads the source program from standard input:
+The compiler reads the source program from standard input. If the program has
+no errors, it writes the TAC to standard output. Every message (errors,
+warnings and the final status line) goes to standard error, so redirecting
+standard output leaves only the TAC in the file:
 
 ```
 ./compiler < tests/test_valid.src
+./compiler < tests/test_valid.src > valid.tac
 ```
 
 To show the program and its output together:
@@ -57,13 +65,14 @@ cat tests/test_valid.src && echo "---" && ./compiler < tests/test_valid.src
 
 ## Expected results
 
-The compiler exits with status 0 when there are no errors and 1 otherwise.
-Every failing run ends with `Parsing finished with errors. Compilation stops here.`
-(omitted from the table).
+The compiler exits with status 0 when there are no errors and 1 otherwise
+(warnings do not count as errors). The last line on standard error is
+`Compilation finished with no errors.` or
+`Compilation finished with errors. No TAC generated.` (omitted from the table).
 
 | Program                 | Expected output                                                                                                                       | Exit |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `test_valid.src`        | `Parsing finished with no errors.`                                                                                                    | 0    |
+| `test_valid.src`        | TAC on standard output (below)                                                                                                        | 0    |
 | `test_syntax.src`       | `Syntax error (line 2): syntax error, unexpected SEMICOLON`                                                                           | 1    |
 | `test_grammar.src`      | `Syntax error (line 3): syntax error, unexpected UINT8, expecting end of file`                                                        | 1    |
 | `test_characters.src`   | `Lexical error (line 2): illegal character '@'`<br>`Syntax error (line 2): syntax error, unexpected NUM, expecting ASSIGN or SEMICOLON` | 1    |
@@ -72,8 +81,25 @@ Every failing run ends with `Parsing finished with errors. Compilation stops her
 
 Parsing stops at the first syntax error, so later errors in the same file (such
 as line 3 of `test_characters.src` or line 2 of `test_hex.src`) are not
-reported. Lexical errors print to standard output and syntax errors to standard
-error; when both are redirected to the same file their order may change.
+reported. Semantic errors do not stop the analysis: all of them are reported.
+
+TAC for `test_valid.src`:
+
+```
+// variables
+uint8 counter
+int8  delta
+uint8 mask
+
+    counter = 10
+    delta = -5
+    mask = 0
+    mask = counter & 15
+    counter = counter + 1
+    if counter <u mask goto end
+    counter = counter + mask
+end:
+```
 
 ### Note on the two error types
 

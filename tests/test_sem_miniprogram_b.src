@@ -1,0 +1,7 @@
+uint8 mascara = 0x0F;
+int8  valor = -20;
+uint8 salida;
+salida = valor | -1;
+if valor < mascara goto FIN;
+goto NO_EXISTE;
+FIN:

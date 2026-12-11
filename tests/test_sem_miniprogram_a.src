@@ -1,0 +1,5 @@
+uint8 contador = 0;
+int8  delta = -10;
+uint8 contador = 5;
+int8  resultado = contador + delta;
+contador = total + 1;
