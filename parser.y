@@ -38,8 +38,10 @@ int syntax_errors = 0;
 /* ---- Precedence and associativity (Section 3.2) ---- */
 /* From lowest to highest line = lowest to highest precedence.   */
 /* unary minus is highest (below parentheses, handled by UMINUS) */
+%left OR
+%left XOR
+%left AND
 %left PLUS MINUS
-%left AND OR XOR
 %nonassoc RELOP
 %right UMINUS        /* pseudo-token for unary minus */
 
