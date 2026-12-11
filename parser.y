@@ -24,10 +24,15 @@ int syntax_errors = 0;
 %error-verbose
 %locations
 
+/* ---- Semantic values carried by tokens ---- */
+%union {
+    char *text;     /* ID, NUM, HEX: the lexeme exactly as written */
+}
+
 /* ---- Token declarations (names the lexer returns) ---- */
 %token INT8 UINT8
 %token IF GOTO
-%token ID NUM HEX
+%token <text> ID NUM HEX
 %token ASSIGN
 %token PLUS MINUS
 %token AND OR XOR
