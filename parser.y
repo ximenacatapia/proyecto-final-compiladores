@@ -1,11 +1,10 @@
 /* 
-   parser.y  -- Syntactic analyzer for the 8-bit language (BIson)
+   parser.y  -- Syntactic analyzer for the 8-bit language (Bison)
    Frontend only: grammar + syntax/grammar error reporting.
-   
 
-   Build (together with lexer.l):
-     bison -d parser.y  -> parser.tab.c, parser.tab.h
-     flex  lexer.l      -> lex.yy.c
+   Build (together with lexer_bison.l):
+     bison -d parser.y                -> parser.tab.c, parser.tab.h
+     flex -o lex.yy.c lexer_bison.l   -> lex.yy.c
      gcc -o compiler parser.tab.c lex.yy.c
 */
 
