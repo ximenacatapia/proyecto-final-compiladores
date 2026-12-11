@@ -13,6 +13,8 @@ lexer
 *.o
 *.out
 a.out
+# three-address code written by `./compiler < prog.src > prog.tac`
+*.tac
 
 # ===== VS Code =====
 .vscode/
