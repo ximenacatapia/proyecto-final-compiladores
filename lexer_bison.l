@@ -34,18 +34,13 @@ HEXDIGIT    [0-9a-fA-F]
 "goto"              { return GOTO; }
 
 0[xX]{HEXDIGIT}+    { yylval.text = strdup(yytext); return HEX; }
-0[xX][0-9a-zA-Z_]*  { printf("Lexical error (line %d): malformed hexadecimal '%s'\n", yylineno, yytext);
+0[xX][0-9a-zA-Z_]*  { fprintf(stderr, "Lexical error (line %d): malformed hexadecimal '%s'\n", yylineno, yytext);
                       lexical_errors++; }
 {DIGIT}+            { yylval.text = strdup(yytext); return NUM; }
 
 {LETTER}({LETTER}|{DIGIT})*   { yylval.text = strdup(yytext); return ID; }
 
-"=="                { return RELOP; }
-"!="                { return RELOP; }
-"<="                { return RELOP; }
-">="                { return RELOP; }
-"<"                 { return RELOP; }
-">"                 { return RELOP; }
+"=="|"!="|"<="|">="|"<"|">"   { yylval.text = strdup(yytext); return RELOP; }
 
 "="                 { return ASSIGN; }
 
@@ -61,7 +56,7 @@ HEXDIGIT    [0-9a-fA-F]
 "("                 { return LPAREN; }
 ")"                 { return RPAREN; }
 
-.                   { printf("Lexical error (line %d): illegal character '%s'\n", yylineno, yytext);
+.                   { fprintf(stderr, "Lexical error (line %d): illegal character '%s'\n", yylineno, yytext);
                       lexical_errors++; }
 
 %%
