@@ -1,0 +1,9 @@
+// Programa valido: operaciones basicas de 8 bits
+uint8 counter = 0x0A;
+int8  delta   = -5;
+uint8 mask;
+mask    = counter & 0x0F;
+counter = counter + 1;
+if counter < delta goto end;
+counter = counter + mask;
+end:
