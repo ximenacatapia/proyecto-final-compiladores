@@ -1,11 +1,10 @@
 /* 
-   parser.y  -- Syntactic analyzer for the 8-bit language (BIson)
+   parser.y  -- Syntactic analyzer for the 8-bit language (Bison)
    Frontend only: grammar + syntax/grammar error reporting.
-   
 
-   Build (together with lexer.l):
-     bison -d parser.y  -> parser.tab.c, parser.tab.h
-     flex  lexer.l      -> lex.yy.c
+   Build (together with lexer_bison.l):
+     bison -d parser.y                -> parser.tab.c, parser.tab.h
+     flex -o lex.yy.c lexer_bison.l   -> lex.yy.c
      gcc -o compiler parser.tab.c lex.yy.c
 */
 
@@ -16,6 +15,7 @@
 int yylex(void);
 void yyerror(const char *s);
 extern int yylineno;
+extern int lexical_errors;
 
 int syntax_errors = 0;
 %}
@@ -37,8 +37,10 @@ int syntax_errors = 0;
 /* ---- Precedence and associativity (Section 3.2) ---- */
 /* From lowest to highest line = lowest to highest precedence.   */
 /* unary minus is highest (below parentheses, handled by UMINUS) */
+%left OR
+%left XOR
+%left AND
 %left PLUS MINUS
-%left AND OR XOR
 %nonassoc RELOP
 %right UMINUS        /* pseudo-token for unary minus */
 
@@ -116,7 +118,7 @@ void yyerror(const char *s) {
 
 int main(void) {
     int result = yyparse();
-    if (result == 0 && syntax_errors == 0) {
+    if (result == 0 && syntax_errors == 0 && lexical_errors == 0) {
         printf("Parsing finished with no errors.\n");
         return 0;
     }

@@ -2,11 +2,14 @@
 lex.yy.c
 *.tab.c
 *.tab.h
-*.output          # bison -v report, if used
+# bison -v report, if used
+*.output
 
 # ===== Compiled binaries / objects =====
-compiler          # the built executable
-lexer             # standalone lexer executable
+# the built executable
+compiler
+# standalone lexer executable
+lexer
 *.o
 *.out
 a.out
