@@ -1,0 +1,12 @@
+int8  x = -3;
+int8  y = 100;
+uint8 a = 0xF0;
+uint8 b;
+inicio:
+b = (a & 0x0F) | (a ^ b);
+x = -(x + y) - 1;
+if x < y goto inicio;
+if a >= b goto fin;
+if a == 0 goto fin;
+goto inicio;
+fin:
